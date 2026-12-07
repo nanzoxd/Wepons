@@ -1,6 +1,7 @@
 package com.wepons;
 
 import com.wepons.Weapon.Ability;
+import io.papermc.paper.entity.TeleportFlag;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -13,6 +14,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EnderDragon;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
@@ -94,6 +96,7 @@ public final class Crazy implements Listener {
     private final Map<UUID, Burger> burgers = new HashMap<>();       // victim -> burger
     private final Map<UUID, UUID> allies = new HashMap<>();          // mob -> owner
     private final Set<UUID> riders = new HashSet<>();
+    private final Map<UUID, EnderDragon> rideDragons = new HashMap<>();
     private final Set<Shot> shots = new HashSet<>();
 
     public Crazy(Wepons plugin) {
@@ -153,6 +156,8 @@ public final class Crazy implements Listener {
             Player p = Bukkit.getPlayer(id);
             if (p != null) p.setGravity(true);
         }
+        for (EnderDragon d : new ArrayList<>(rideDragons.values())) d.remove();
+        rideDragons.clear();
         riders.clear();
         for (Shot s : new ArrayList<>(shots)) s.end();
         shots.clear();
@@ -192,7 +197,7 @@ public final class Crazy implements Listener {
         protectUntil.remove(p.getUniqueId());
     }
 
-    private List<LivingEntity> enemies(Player owner, Location c, double r) {
+    List<LivingEntity> enemies(Player owner, Location c, double r) {
         List<LivingEntity> out = new ArrayList<>();
         Vector cv = c.toVector();
         for (Entity en : c.getWorld().getNearbyEntities(c, r, r, r)) {
@@ -206,8 +211,9 @@ public final class Crazy implements Listener {
     }
 
     /** Damage that ignores armor (config trueDamage: false makes it normal damage). Never re-triggers weapon procs. */
-    private void trueDamage(Player owner, LivingEntity v, double amount) {
+    void trueDamage(Player owner, LivingEntity v, double amount) {
         if (v.isDead() || !v.isValid()) return;
+        amount = plugin.scaleDamage(v, amount);
         silent.add(owner.getUniqueId());
         try {
             if (!plugin.getConfig().getBoolean("trueDamage", true)) {
@@ -223,7 +229,8 @@ public final class Crazy implements Listener {
     }
 
     /** Ordinary damage (armor applies) without re-triggering procs. */
-    private void plainDamage(Player owner, LivingEntity v, double amount) {
+    void plainDamage(Player owner, LivingEntity v, double amount) {
+        amount = plugin.scaleDamage(v, amount);
         silent.add(owner.getUniqueId());
         try {
             v.damage(amount, owner);
@@ -232,7 +239,7 @@ public final class Crazy implements Listener {
         }
     }
 
-    private void knock(Location from, LivingEntity t, double strength, double up) {
+    void knock(Location from, LivingEntity t, double strength, double up) {
         Vector v = t.getLocation().toVector().subtract(from.toVector());
         v.setY(0);
         if (v.lengthSquared() < 1.0E-6) v = new Vector(ThreadLocalRandom.current().nextDouble() - 0.5, 0, ThreadLocalRandom.current().nextDouble() - 0.5);
@@ -259,7 +266,7 @@ public final class Crazy implements Listener {
         w.playSound(at, key, vol, pitch);   // resource-pack sound (silent without the pack)
     }
 
-    private void noFall(Player p, long ms) {
+    void noFall(Player p, long ms) {
         noFallUntil.put(p.getUniqueId(), System.currentTimeMillis() + ms);
     }
 
@@ -837,90 +844,90 @@ public final class Crazy implements Listener {
         }, ticks);
     }
 
+    private static final String RIDE_TAG = "wepons_ride_dragon";
+
+    /** A real Ender Dragon carries the player for a few seconds. No display entities. */
     private boolean dragonRide(Player p) {
         final UUID id = p.getUniqueId();
-        if (!riders.add(id)) return false;
-        final int ticks = (int) (num("dragon.ride-seconds", 5) * 20);
-        final CustomFX fx = plugin.customFx();
-        final List<org.bukkit.entity.Display> parts = new ArrayList<>();
-        final ItemDisplay head;
-        final org.bukkit.entity.BlockDisplay[] body = new org.bukkit.entity.BlockDisplay[5];
-        final org.bukkit.entity.BlockDisplay[] wings = new org.bukkit.entity.BlockDisplay[2];
-        if (fxOn()) {
-            head = fx.item(p.getLocation(), new ItemStack(Material.DRAGON_HEAD), 2.8f);
-            parts.add(head);
-            for (int i = 0; i < body.length; i++) {
-                float s = 1.1f - i * 0.15f;
-                body[i] = fx.block(p.getLocation(), i % 2 == 0 ? Material.BLACK_CONCRETE : Material.PURPLE_CONCRETE,
-                        CustomFX.boxT(s, s, s, 0, 0, 0, new Quaternionf()));
-                parts.add(body[i]);
-            }
-            for (int i = 0; i < wings.length; i++) {
-                wings[i] = fx.block(p.getLocation(), Material.PURPLE_STAINED_GLASS, CustomFX.boxT(2.2f, 0.06f, 1.2f, 0, 0, 0, new Quaternionf()));
-                parts.add(wings[i]);
-            }
-        } else {
-            head = null;
+        if (!riders.add(id)) {
+            // a ride that never cleaned up must not block the ability forever
+            if (rideDragons.get(id) == null || !rideDragons.get(id).isValid()) riders.remove(id);
+            else return false;
+            riders.add(id);
         }
+        final int ticks = (int) (num("dragon.ride-seconds", 5) * 20);
+        final double speed = num("dragon.ride-speed", 1.0);
+        Location start = p.getLocation().clone();
+        final EnderDragon dragon;
+        try {
+            dragon = start.getWorld().spawn(start, EnderDragon.class, d -> {
+                d.addScoreboardTag(RIDE_TAG);
+                d.setPersistent(false);
+                d.setInvulnerable(true);
+                d.setRemoveWhenFarAway(true);
+                d.setPhase(EnderDragon.Phase.HOVER);
+                d.setSilent(false);
+            });
+        } catch (Throwable t) {
+            riders.remove(id);
+            plugin.getLogger().warning("Dragon Ride could not spawn a dragon: " + t);
+            p.sendActionBar(Component.text("Dragon Ride failed (see console)", NamedTextColor.RED));
+            return false;
+        }
+        rideDragons.put(id, dragon);
+        dragon.addPassenger(p);
         World w = p.getWorld();
-        w.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1.2f, 0.8f);
-        sound(w, p.getLocation(), "cm:spawn", 1f, 0.8f);
-        p.setGravity(false);
+        w.playSound(start, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.2f, 0.9f);
+        sound(w, start, "cm:spawn", 1f, 0.8f);
 
         new BukkitRunnable() {
             int t = 0;
-            final Deque<Location> trail = new ArrayDeque<>();
             final Set<UUID> hurt = new HashSet<>();
 
             private void finish() {
                 cancel();
                 riders.remove(id);
+                rideDragons.remove(id);
+                Location at = dragon.getLocation();
+                if (dragon.isValid()) {
+                    dragon.removePassenger(p);
+                    at.getWorld().spawnParticle(Particle.DRAGON_BREATH, at, 40, 1.5, 1, 1.5, 0.05);
+                    at.getWorld().playSound(at, Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 0.7f);
+                    dragon.remove();
+                }
                 if (p.isOnline()) {
-                    p.setGravity(true);
                     p.setFallDistance(0f);
                     noFall(p, 4000);
                 }
-                fx.collapse(parts, 6);
             }
 
             @Override
             public void run() {
-                if (!p.isOnline() || p.isDead() || t >= ticks) {
+                if (!p.isOnline() || p.isDead() || !dragon.isValid() || t >= ticks) {
                     finish();
                     return;
                 }
-                Location eye = p.getEyeLocation();
-                Vector dir = eye.getDirection();
-                p.setVelocity(dir.clone().multiply(1.1));
-                p.setFallDistance(0f);
-                trail.addFirst(p.getLocation().clone());
-                if (trail.size() > 40) trail.removeLast();
-
-                if (head != null) {
-                    Location hl = eye.clone().add(dir.clone().multiply(1.5)).subtract(0, 1.4, 0);
-                    hl.setDirection(dir);
-                    head.teleport(hl);
-                    List<Location> list = new ArrayList<>(trail);
-                    for (int i = 0; i < body.length; i++) {
-                        Location seg = list.get(Math.min(list.size() - 1, (i + 1) * 4)).clone().subtract(0, 0.5, 0);
-                        body[i].teleport(seg);
-                    }
-                    double flap = Math.sin(t * 0.5) * 32.0;
-                    for (int i = 0; i < wings.length; i++) {
-                        float sign = i == 0 ? -1f : 1f;
-                        Quaternionf q = new Quaternionf().rotateZ((float) Math.toRadians(sign * flap));
-                        Vector3f off = q.transform(new Vector3f(sign * 1.1f, 0f, 0f));
-                        Location wl = p.getLocation().add(0, -0.2, 0);
-                        wl.setYaw(p.getLocation().getYaw());
-                        wl.setPitch(0f);
-                        wings[i].teleport(wl);
-                        fx.morph(wings[i], 1, CustomFX.boxT(2.2f, 0.06f, 1.2f, off.x + sign * 0.3f, off.y, off.z, q));
+                if (!dragon.getPassengers().contains(p)) {
+                    // shift dismounts after a short grace period, before that the rider is put back
+                    if (t < 12) dragon.addPassenger(p);
+                    else {
+                        finish();
+                        return;
                     }
                 }
-                p.getWorld().spawnParticle(Particle.DRAGON_BREATH, p.getLocation().add(0, 0.5, 0), 4, 0.4, 0.2, 0.4, 0.01);
+                Location cur = dragon.getLocation();
+                Vector dir = p.getEyeLocation().getDirection();
+                Location next = cur.clone().add(dir.clone().multiply(speed));
+                // stop against solid blocks in front of the rider
+                Location ahead = p.getEyeLocation().add(dir.clone().multiply(2.5));
+                if (!ahead.getBlock().isPassable()) next = cur.clone();
+                next.setYaw(p.getLocation().getYaw() + 180f);
+                next.setPitch(Math.max(-45f, Math.min(45f, p.getLocation().getPitch())));
+                dragon.teleport(next, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+                p.setFallDistance(0f);
                 if (t % 5 == 0) {
-                    for (LivingEntity le : enemies(p, p.getLocation().add(0, 1, 0), 2.6)) {
-                        if (!hurt.add(le.getUniqueId())) continue;
+                    for (LivingEntity le : enemies(p, p.getLocation().add(0, 1, 0), 4.0)) {
+                        if (le == dragon || !hurt.add(le.getUniqueId())) continue;
                         plainDamage(p, le, 3);
                         knock(p.getLocation(), le, 1.0, 0.5);
                     }
@@ -929,6 +936,24 @@ public final class Crazy implements Listener {
             }
         }.runTaskTimer(plugin, 1L, 1L);
         return true;
+    }
+
+    /** The ride dragon never breaks blocks and never hurts anyone by itself. */
+    @EventHandler(ignoreCancelled = true)
+    public void onRideDragonExplode(org.bukkit.event.entity.EntityExplodeEvent e) {
+        if (e.getEntity().getScoreboardTags().contains(RIDE_TAG)) e.blockList().clear();
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onRideDragonBlockChange(org.bukkit.event.entity.EntityChangeBlockEvent e) {
+        if (e.getEntity().getScoreboardTags().contains(RIDE_TAG)) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onRideDragonDamage(EntityDamageByEntityEvent e) {
+        Entity d = e.getDamager();
+        if (d instanceof org.bukkit.entity.ComplexEntityPart part) d = part.getParent();
+        if (d.getScoreboardTags().contains(RIDE_TAG)) e.setCancelled(true);
     }
 
     // ==================================================================
@@ -1534,7 +1559,10 @@ public final class Crazy implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
-        if (riders.remove(p.getUniqueId())) p.setGravity(true);
+        if (riders.remove(p.getUniqueId())) {
+            EnderDragon rd = rideDragons.remove(p.getUniqueId());
+            if (rd != null) rd.remove();
+        }
         forget(p.getUniqueId());
         ghostHits.remove(p.getUniqueId());
         thornHits.remove(p.getUniqueId());

@@ -36,6 +36,8 @@ public final class WeaponRegistry {
     private final NamespacedKey levelKey;
     private final NamespacedKey progKey;
     private final Map<String, Weapon> weapons = new LinkedHashMap<>();
+    /** Every material a weapon is made of: lets hot loops skip ordinary items without touching their meta. */
+    private final java.util.Set<Material> weaponMaterials = java.util.EnumSet.noneOf(Material.class);
 
     public WeaponRegistry(Wepons plugin) {
         this.plugin = plugin;
@@ -395,6 +397,94 @@ public final class WeaponRegistry {
                         "Shoot soul sand that steals your enemy's health.")
                 .two("soulseye", "Evil Eye", cc("soulstaff.cooldown-eye", 90),
                         "Spawn an evil eye above you that shoots 3 beams at the closest enemy. Each beam steals 1 XP, 1 golden apple and 1 cobweb and deals 1 heart.");
+
+        registerKings();
+    }
+
+    private int kc(String path, int def) {
+        return plugin.getConfig().getInt("kings." + path, def);
+    }
+
+    private static Enchantment enchantByKey(String key) {
+        try {
+            return org.bukkit.Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key));
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** The nine Kings SMP items, recreated without a Power system: every ability has a cooldown instead. */
+    private void registerKings() {
+        final int c1 = kc("cooldown-1", 20);
+        final int c2 = kc("cooldown-2", 35);
+        final int c3 = kc("cooldown-3", 50);
+
+        add("shockwave", Material.MACE, "Shockwave", "#FFB84A", 9501)
+                .kings().rightClick().stats(5, -3.4)
+                .tag("What goes up must come down")
+                .aura(Particle.ELECTRIC_SPARK)
+                .one("surge", "Surge", c1, "Lunge upwards, freezing nearby enemies in place")
+                .proc("blitz", "Blitz", Trigger.PASSIVE, 0, "Each smash launches you higher, with heavier momentum on the way down")
+                .two("shockwave_arm", "Shockwave", c3, "Your next mace smash sets off chain lightning")
+                .proc("detonate", "Detonate", Trigger.PASSIVE, 0, "Mace smashes explode, damaging nearby enemies");
+
+        Weapon after = add("afterburner", Material.NETHERITE_SWORD, "Afterburner", "#FF6A1A", 9502)
+                .kings().rightClick().stats(7, -2.4)
+                .tag("The infernal flame burns within")
+                .aura(Particle.FLAME)
+                .one("spitfire", "Spitfire", c1, "A homing orb of magma that hunts down the target nearest your crosshair")
+                .proc("fireborn", "Fireborn", Trigger.PASSIVE, 0, "Permanent Fire Resistance")
+                .two("blazingshuriken", "Blazing Shuriken", c2,
+                        "A spinning shuriken of blades that sets players ablaze, even through Fire Resistance. If it misses, it flies back to you")
+                .three("swordthrow", "Sword Throw", c2, "Hurl a flaming sword that burns away Fire Resistance");
+        after.held.add(e(PotionEffectType.FIRE_RESISTANCE, 0));
+
+        add("lifestealer", Material.NETHERITE_SWORD, "Lifestealer", "#E11D48", 9503)
+                .kings().rightClick().stats(7, -2.4)
+                .tag("Continue the cycle")
+                .aura(Particle.DAMAGE_INDICATOR)
+                .one("lifesteal", "Lifesteal", c1, "Heal for the damage you deal")
+                .proc("venom", "Venom", Trigger.PASSIVE, 0, "Some hits inflict a random negative effect")
+                .two("bloodthirsty", "Bloodthirsty", c3, "Every hit steals half a heart from players for a while")
+                .three("heartsteal", "Heart Steal", c3, "Steal 2 hearts from the player you hit for a while");
+
+        Weapon warden = add("wardens_battle_axe", Material.NETHERITE_AXE, "Warden Battleaxe", "#2DD4BF", 9504)
+                .kings().rightClick().stats(9, -2.8)
+                .tag("See no Evil")
+                .aura(Particle.SCULK_SOUL)
+                .one("sensor", "Sensor", c1, "Sculk sensor horns grow from your head and every enemy nearby glows")
+                .proc("wardenwhisper", "Warden Whisperer", Trigger.PASSIVE, 0, "Wardens don't attack you")
+                .two("groundpound", "Ground Pound", c2, "Fire a warden's sonic boom beam that pierces armor and sends targets flying")
+                .proc("sculkbloom", "Sculk Bloom", Trigger.PASSIVE, 0, "Every kill spreads a patch of sculk, with a catalyst and a sensor");
+        warden.enchant(Enchantment.SHARPNESS, 3);
+
+        Weapon spear = add("primal_spear", spearMaterial(), "Primal Spear", "#84CC16", 9505)
+                .kings().stats(4, -3.0).reach(1.5)
+                .tag("Powerful Plants")
+                .aura(Particle.HAPPY_VILLAGER)
+                .one("spearthrow", "Throw", c1, "Hurl the spear for heavy damage and Poison II")
+                .proc("agility", "Agility", Trigger.PASSIVE, 0, "Permanent Speed II and a lunge")
+                .two("vines", "Vines", c2, "Shoot vines that drag your target to you")
+                .proc("impale", "Impale", Trigger.PASSIVE, 0, "Thrown spears pin their target in place and make them bleed");
+        spear.held.add(e(PotionEffectType.SPEED, 1));
+        Enchantment lunge = enchantByKey("lunge");
+        if (lunge != null) spear.enchant(lunge, 1);
+
+        add("void_hammer", Material.MACE, "Void Hammer", "#A855F7", 9506)
+                .kings().rightClick().stats(6, -3.3)
+                .tag("Blink")
+                .aura(Particle.PORTAL)
+                .one("hammertoss", "Hammer Toss", c1, "Throw the hammer and teleport to wherever it lands")
+                .proc("afloat", "Afloat", Trigger.PASSIVE, 0, "Your enemies float away")
+                .three("recall", "Recall", c2, "Teleport the last player you hit to you")
+                .two("peekaboo", "Peekaboo", c3, "Teleport above anyone you choose");
+
+        add("bucket_of_malk", Material.GOLDEN_CARROT, "Bucket of Malk", "#FDBA74", 9507)
+                .kings().tag("A bottomless bucket of golden carrot soup");
+        add("bucket_of_greed", Material.GOLDEN_APPLE, "Bucket of Greed", "#D946EF", 9508)
+                .kings().tag("A bottomless bucket of golden apples");
+        add("jumbo_rocket", Material.FIREWORK_ROCKET, "Jumbo Rocket", "#FB923C", 9509)
+                .kings().tag("A self-refuelling elytra rocket that recharges over time");
     }
 
     private int cc(String path, int def) {
@@ -413,6 +503,7 @@ public final class WeaponRegistry {
     private Weapon add(String id, Material m, String name, String hex, int cmd) {
         Weapon w = new Weapon(id, m, name, hex, cmd);
         weapons.put(id, w);
+        weaponMaterials.add(m);
         return w;
     }
 
@@ -441,7 +532,7 @@ public final class WeaponRegistry {
 
     /** The weapon this item is, or null. Only the hidden tag counts, never the name. */
     public Weapon of(ItemStack item) {
-        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return null;
+        if (item == null || !weaponMaterials.contains(item.getType()) || !item.hasItemMeta()) return null;
         String id = item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
         return get(id);
     }
@@ -503,6 +594,11 @@ public final class WeaponRegistry {
         g("dragon_cannon", "#F0A0FF", "#5B0F7A");     g("cleaver", "#FBBF24", "#92400E");
         g("burgblade", "#FDE68A", "#B45309");         g("thornblade", "#BBF7D0", "#166534");
         g("soulstaff", "#E0F7FF", "#1E6FA8");
+        g("shockwave", "#FFE08A", "#F97316");          g("afterburner", "#FFD060", "#DC2626");
+        g("lifestealer", "#FCA5A5", "#9F1239");        g("wardens_battle_axe", "#99F6E4", "#0F766E");
+        g("primal_spear", "#D9F99D", "#3F6212");       g("void_hammer", "#E9D5FF", "#6B21A8");
+        g("bucket_of_malk", "#FFE4B5", "#F59E0B");     g("bucket_of_greed", "#F5D0FE", "#A21CAF");
+        g("jumbo_rocket", "#FED7AA", "#EA580C");
     }
 
     private static void g(String id, String from, String to) {
@@ -600,7 +696,7 @@ public final class WeaponRegistry {
         List<Component> lore = new ArrayList<>();
 
         if (!w.tagline.isEmpty()) lore.add(styled(w.tagline, NamedTextColor.WHITE, false));
-        lore.add(styled("Mythic " + w.kind.substring(0, 1).toUpperCase() + w.kind.substring(1).toLowerCase(), DIM, false));
+        lore.add(styled("Tier III", DIM, false));
         if (kills >= 0) lore.add(styled("Kills: " + kills, NamedTextColor.RED, false));
         if (w.upgrade != null) {
             if (level >= 2) {
@@ -623,16 +719,7 @@ public final class WeaponRegistry {
             if (!a.trigger().isPower()) entry(lore, w, a, kills);
         }
 
-        if (!ench.isEmpty()) {
-            lore.add(Component.empty());
-            lore.add(styled("Enchants", ENCH_HEAD, false));
-            for (Map.Entry<Enchantment, Integer> en : ench.entrySet()) lore.add(enchLine(en));
-        }
-        boolean hasCooldown = w.abilities.stream().anyMatch(a -> a.trigger().isPower() && a.cooldown() > 0);
-        if (hasCooldown) {
-            lore.add(Component.empty());
-            lore.add(styled("The durability bar shows the cooldown.", DIM, false));
-        }
+        // enchantments show as the vanilla lines under the name (Kings SMP style), attributes show too
         return lore;
     }
 
@@ -754,7 +841,8 @@ public final class WeaponRegistry {
         }
         lore.add(head);
         wrapped(lore, "", a.desc(), BODY);
-        if (a.trigger() == Trigger.ONE) lore.add(styled("Swap Hands (F)", DIM, false));
+        if (a.trigger() == Trigger.ONE) lore.add(styled(w.rightClick ? "Swap Hands (F) or Right-click" : "Swap Hands (F)", DIM, false));
+        if (a.trigger() == Trigger.THREE) lore.add(styled("Sneak + Right-click", DIM, false));
         if (a.trigger() == Trigger.TWO) lore.add(styled("Sneak + Swap Hands (F)", DIM, false));
 
         Weapon.Unlock u = w.unlocks.get(a.key());
@@ -816,7 +904,7 @@ public final class WeaponRegistry {
         prepareBar(item, meta);
         applyModel(meta, w);
         if (w.worn) wornNoArmorLayer(meta);
-        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+        meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         w.enchants.forEach((ench, lvl) -> meta.addEnchant(ench, lvl, true));
         if (w.swordStats || !Double.isNaN(w.atkDamage)) {
             double dmg = w.swordStats ? 7.0 : w.atkDamage;
@@ -838,6 +926,7 @@ public final class WeaponRegistry {
         }
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, w.id);
         item.setItemMeta(meta);
+        if (w.category.equals("kings") && plugin.kingsSet() != null) plugin.kingsSet().decorate(item, w);
         return item;
     }
 

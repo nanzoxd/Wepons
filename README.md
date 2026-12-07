@@ -107,3 +107,30 @@ text) from the original lines in `CrazyLore.java`. Kings SMP items can get the s
 - **Display-entity effects** (`CustomFX.java`): Spider Sword cobweb display (synced to the real web, removed when it breaks), Dragonrend animated clock circle, Impact Sword glass box (player is invulnerable inside but can still attack; box and protection end together).
 - All spawned displays are tracked and removed on expiry, death, quit and plugin disable.
 - Model orientation constants in `CustomFX`/`Crazy` are untested guesses; tune them in game.
+
+## Kings SMP weapons (built in, no Power system)
+Shockwave, Afterburner, Lifestealer, Warden Battleaxe, Primal Spear, Void Hammer, Bucket of Malk, Bucket of Greed and Jumbo Rocket
+are part of this plugin now (`KingsSet.java`, `kings:` in `config.yml`, tab "Kings SMP" in `/wepons`). The KingsSMP / KingsWeapons plugin is not needed.
+Every ability has a cooldown instead of a Power cost (`kings.cooldown-1/2/3`).
+Keys: F or right-click = Ability 1, Sneak + F = Ability 2, Sneak + right-click = Ability 3.
+Use the resource pack `Wepons-Kings-OnePack.zip` (the only pack needed).
+
+## Dragon Ride
+Spawns a real Ender Dragon you ride (no display entities). It never breaks blocks or hurts you. `crazy.dragon.ride-speed` sets its speed.
+If an ability throws an error the player sees it in the action bar and the console shows the stack trace.
+
+## Lore and permissions
+Every weapon uses the Kings SMP tooltip: name, vanilla enchantment lines, tagline, "Tier III", ability blocks, then "When in Main Hand" attributes.
+Tooltip frames are on for everyone (`tooltip-styles.mode: always`), so the Wepons resource pack is required.
+All commands (`/wepons`, `/wepons enchants`, `/holder`) are admin only: permission `wepons.admin` (default op) covers `wepons.use`, `wepons.enchants`, `wepons.holder`.
+
+## Overhead model
+A player holding a weapon shows its texture and model above their name tag (one item display, no text, hidden from themselves). Config `overhead:` (`mode: hand|inventory|off`, `height`, `scale`, `bob`).
+
+## /weponsconfig (alias /wcfg): config dialog
+Needs `wepons.admin`. Native dialog (vanilla `/dialog`, Minecraft 1.21.6+), no inventory GUI. Pages: General, Overhead model, Kings SMP, Crazy Mythicals, Messages, Appearance (colour picker), Permissions.
+`/weponsconfig reload` re-reads config.yml, messages.yml and permissions.yml. Dialog colours: `dialog:` in config.yml. All chat text: messages.yml (MiniMessage).
+`permissions.yml` gives every command an on/off switch and a rank (0 everyone, 1 wepons.trusted, 2 wepons.mod, 3 wepons.admin); defaults are admin only. The overhead model is off by default.
+No dialog support: the settings are listed in chat instead.
+
+Everything that changes settings is admin only and cannot be loosened: `/weponsconfig` and every click inside its dialogs, and the enchantment editor (`/wepons enchants`). `permissions.yml` only ranks `/wepons`, `/holder` and `/wepons pack`.

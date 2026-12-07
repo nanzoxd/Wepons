@@ -70,7 +70,8 @@ public final class VisualFX implements Listener {
             // Crazy weapons: every effect is drawn by Crazy.java / CustomFX.java
             "hourglassthrow", "timewarp", "hammerthrow", "hammerleap", "judgethrow", "judgerain",
             "ghostform", "ghostthrow", "dragonshot", "dragonride", "cleaverswing", "cleaverwagon",
-            "burgershot", "burgify", "thornvines", "thornspike", "soulsand", "soulseye");
+            "burgershot", "burgify", "thornvines", "thornspike", "soulsand", "soulseye",
+            "surge", "shockwave_arm", "afterburner_spit", "swordthrow", "blazingshuriken", "lifesteal", "bloodthirsty", "heartsteal", "sensor", "groundpound", "spearthrow", "vines", "hammertoss", "recall", "peekaboo", "spitfire");
 
     public VisualFX(Wepons plugin) {
         this.plugin = plugin;

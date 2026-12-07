@@ -98,7 +98,7 @@ public final class WeponsGui implements InventoryHolder {
         meta.displayName(name);
         meta.setCustomModelData(plugin.getConfig().getInt(path + ".custom-model-data", fallbackCmd));
         List<Component> lore = new ArrayList<>();
-        boolean missing = category.equals(KINGS) && !plugin.kings().available();
+        boolean missing = false;
         lore.add(Component.text(WeaponRegistry.sc(missing ? "KingsSMP plugin not found" : count + " weapons"),
                 missing ? NamedTextColor.RED : NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text(WeaponRegistry.sc(active ? "Showing now" : "Click to open"),
@@ -121,7 +121,6 @@ public final class WeponsGui implements InventoryHolder {
 
     public static void open(Wepons plugin, Player player, Type type, String category) {
         WeaponRegistry reg = plugin.registry();
-        KingsBridge kings = plugin.kings();
         if (!category.equals(CRAZY) && !category.equals(KINGS)) category = RELIQUE;
 
         WeponsGui gui = new WeponsGui(type, category);
@@ -142,25 +141,21 @@ public final class WeponsGui implements InventoryHolder {
         ItemStack pane = glass();
         for (int i = GLASS_FROM; i <= GLASS_TO; i++) gui.inventory.setItem(i, pane.clone());
 
-        List<KingsBridge.Entry> kingsItems = kings.items();
         int crazyCount = (int) reg.all().stream().filter(w -> w.category.equals(CRAZY)).count();
         int reliqueCount = (int) reg.all().stream().filter(w -> w.category.equals(RELIQUE)).count();
         gui.inventory.setItem(gui.crazySlot, tab(plugin, CRAZY, category.equals(CRAZY), crazyCount));
         gui.inventory.setItem(gui.reliqueSlot, tab(plugin, RELIQUE, category.equals(RELIQUE), reliqueCount));
-        gui.inventory.setItem(gui.kingsSlot, tab(plugin, KINGS, category.equals(KINGS), kingsItems.size()));
+        int kingsCount = (int) reg.all().stream().filter(w -> w.category.equals(KINGS)).count();
+        gui.inventory.setItem(gui.kingsSlot, tab(plugin, KINGS, category.equals(KINGS), kingsCount));
 
-        if (category.equals(KINGS)) {
-            fillKings(plugin, gui, kingsItems);
-        } else {
-            final String cat = category;
-            List<Weapon> list = reg.all().stream().filter(w -> w.category.equals(cat)).toList();
-            for (int i = 0; i < MAX_ITEMS && i < list.size(); i++) {
-                Weapon w = list.get(i);
-                ItemStack item = type == Type.WEAPONS
-                        ? reg.create(w.id)
-                        : reg.icon(w, holderLore(plugin, w));
-                gui.inventory.setItem(ITEMS_FROM + i, item);
-            }
+        final String cat = category;
+        List<Weapon> list = reg.all().stream().filter(w -> w.category.equals(cat)).toList();
+        for (int i = 0; i < MAX_ITEMS && i < list.size(); i++) {
+            Weapon w = list.get(i);
+            ItemStack item = type == Type.WEAPONS
+                    ? reg.create(w.id)
+                    : reg.icon(w, holderLore(plugin, w));
+            gui.inventory.setItem(ITEMS_FROM + i, item);
         }
         player.openInventory(gui.inventory);
     }

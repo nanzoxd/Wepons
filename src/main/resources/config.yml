@@ -102,7 +102,7 @@ tuning:
 #   off    = vanilla tooltips for everyone
 # ---------------------------------------------------------------------------
 tooltip-styles:
-  mode: pack
+  mode: always
 
 # ---------------------------------------------------------------------------
 # /wepons and /holder menu: top row = three tabs, second row = black glass, then the weapons (no pages).
@@ -154,6 +154,7 @@ crazy:
     cooldown-ride: 60      # Shift+F: Dragon Ride
     cooldown-ball: 5       # passive dragon ball
     ride-seconds: 5
+    ride-speed: 1.0       # blocks per tick the dragon flies
     control-seconds: 30
     explosion-breaks-blocks: false
     disabled-items: []
@@ -173,3 +174,72 @@ crazy:
   soulstaff:
     cooldown-sand: 50
     cooldown-eye: 90
+
+# ---------------------------------------------------------------------------
+# Kings SMP weapons (Kings SMP tab). No Power system: every ability has a cooldown (seconds).
+# cooldown-1/2/3 replace the old Power costs of 1 / 2 / 3.
+# Controls: F or right-click = Ability 1, Sneak + F = Ability 2, Sneak + right-click = Ability 3.
+# ---------------------------------------------------------------------------
+kings:
+  cooldown-1: 20
+  cooldown-2: 35
+  cooldown-3: 50
+  max-borrowed-hearts: 10
+  surge: { radius: 5, freeze-ticks: 40 }
+  blitz: { push: 0.15, max-fall-speed: 1.4 }
+  detonate: { damage: 6 }
+  shockwave: { seconds: 15, chain-damage: 6, chain-jumps: 4, chain-range: 7 }
+  spitfire: { damage: 6, range: 40 }
+  shuriken: { damage: 7, range: 24 }
+  swordthrow: { damage: 7 }
+  lifesteal: { seconds: 8, ratio: 1.0 }
+  venom: { chance: 0.3 }
+  bloodthirsty: { seconds: 15, steal-seconds: 120 }
+  heartsteal: { arm-seconds: 10, hearts: 2, seconds: 300 }
+  sensor: { seconds: 10, radius: 32 }
+  groundpound: { damage: 7, fling: 2.2, range: 18 }
+  sculkbloom: { radius: 3, seconds: 60 }   # the sculk patch fades again after this many seconds
+  spear: { throw-damage: 8 }
+  impale: { ticks: 40, bleed-damage: 1.5 }
+  vines: { range: 24 }
+  hammertoss: { damage: 4 }
+  afloat: { ticks: 30 }
+  peekaboo: { range: 60 }
+  bucket_of_malk: { max-charges: 3, recharge-seconds: 60 }
+  bucket_of_greed: { max-charges: 2, recharge-seconds: 60 }
+  jumbo_rocket: { max-charges: 3, recharge-seconds: 30, flight-power: 3 }
+
+# Players holding a Wepons weapon show its texture and model above their name tag (an item display, no text).
+overhead:
+  enabled: false    # off by default, turn it on with /weponsconfig
+  mode: hand        # hand = weapon in the main hand | inventory = any weapon they carry | off
+  height: 0.85      # blocks above the head (the name tag sits at about 0.3)
+  scale: 0.9
+  bob: true         # the model floats up and down a little
+  hide-from-self: true      # the holder does not see their own model
+  hide-when-sneaking: false # hide the model while the holder sneaks
+  view-range: 0.8           # how far away other players see it (1.0 = normal item display range)
+
+# ---------------------------------------------------------------------------
+# /weponsconfig dialog colours (hex). Pick them in the dialog (Appearance) or edit them here.
+# A missing or invalid value falls back to the default shown.
+# ---------------------------------------------------------------------------
+dialog:
+  text: "#FFF0CC"      # normal text
+  label: "#F7E2AD"     # labels, sub lines, divider
+  gold: "#F1D58F"      # title, cycle values
+  on: "#80ED26"        # on and Save
+  off: "#FF1717"       # off, Close, Back
+  info: "#5490FF"      # info
+  info2: "#91B8FF"     # reload and secondary info
+  special: "#FADE55"   # checkbox rows
+
+# Chat/action-bar feedback
+messages:
+  ability-errors: true   # show "<ability> could not fire / failed" on the action bar (and log errors)
+  save-feedback: true    # chat message when you press Save in /weponsconfig
+
+# Damage options (also in /weponsconfig > Damage). Applied to the damage of every weapon ability.
+damage:
+  multiplier: 1.0          # all ability damage (1.0 = as listed in the lore)
+  player-multiplier: 1.0   # extra multiplier when the victim is a player

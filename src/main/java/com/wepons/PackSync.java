@@ -59,7 +59,7 @@ public final class PackSync implements Listener {
     }
 
     private String mode() {
-        return plugin.getConfig().getString("tooltip-styles.mode", "pack").toLowerCase(java.util.Locale.ROOT);
+        return plugin.getConfig().getString("tooltip-styles.mode", "always").toLowerCase(java.util.Locale.ROOT);
     }
 
     public boolean hasPack(Player p) {

@@ -114,7 +114,7 @@ public final class Relics implements Listener {
     private void hurt(Player owner, LivingEntity victim, double damage) {
         busy.add(owner.getUniqueId());
         try {
-            victim.damage(damage, owner);
+            victim.damage(plugin.scaleDamage(victim, damage), owner);
         } finally {
             busy.remove(owner.getUniqueId());
         }

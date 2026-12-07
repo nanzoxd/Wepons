@@ -15,9 +15,22 @@ commands:
     description: See who holds each weapon
     usage: /holder
     aliases: [holders]
-    permission: wepons.holder
 
+  weponsconfig:
+    description: Opens the Wepons config dialog
+    aliases: [wcfg]
+    usage: /weponsconfig [reload]
+    permission: wepons.admin
 permissions:
+  wepons.admin:
+    description: Every Wepons command (menu, enchants, holder)
+    default: op
+    children:
+      wepons.use: true
+      wepons.enchants: true
+      wepons.holder: true
+      wepons.trusted: true
+      wepons.mod: true
   wepons.use:
     description: Open /wepons and take weapons from it
     default: op
@@ -26,4 +39,10 @@ permissions:
     default: op
   wepons.holder:
     description: Open /holder
-    default: true
+    default: op
+  wepons.trusted:
+    description: Rank 1 for the command ranks in permissions.yml
+    default: false
+  wepons.mod:
+    description: Rank 2 for the command ranks in permissions.yml
+    default: false

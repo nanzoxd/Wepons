@@ -26,6 +26,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             return true;
         }
         if (cmd.getName().equalsIgnoreCase("holder")) {
+            if (!plugin.access().check(player, "holder")) return true;
             plugin.holders().scan(player);
             WeponsGui.open(plugin, player, WeponsGui.Type.HOLDERS);
             return true;
@@ -33,6 +34,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
 
         // /wepons pack [on|off]: say you have the resource pack installed by hand (turns on the per-weapon lore frames)
         if (args.length >= 1 && args[0].equalsIgnoreCase("pack")) {
+            if (!plugin.access().check(player, "pack")) return true;
             Boolean v = args.length >= 2 ? (args[1].equalsIgnoreCase("on") ? Boolean.TRUE
                     : args[1].equalsIgnoreCase("off") ? Boolean.FALSE : null) : null;
             boolean on = plugin.packSync().toggleManual(player, v);
@@ -43,28 +45,19 @@ public final class Commands implements CommandExecutor, TabCompleter {
 
         // /wepons enchants [name]: dialog with every enchantment and its limit
         if (args.length >= 1 && (args[0].equalsIgnoreCase("enchants") || args[0].equalsIgnoreCase("enchantments"))) {
-            if (!player.hasPermission("wepons.enchants")) {
-                player.sendMessage("You don't have permission.");
-                return true;
-            }
+            if (!plugin.access().admin(player)) return true;
             if (args.length == 1) plugin.enchantDialogs().list(player);
             else plugin.enchantDialogs().detail(player, args[1]);
             return true;
         }
         // /wepons setenchant <name> <level>: the Apply button of the enchantment dialog
         if (args.length >= 3 && args[0].equalsIgnoreCase("setenchant")) {
-            if (!player.hasPermission("wepons.enchants")) {
-                player.sendMessage("You don't have permission.");
-                return true;
-            }
+            if (!plugin.access().admin(player)) return true;
             plugin.enchantDialogs().apply(player, args[1], args[2]);
             return true;
         }
 
-        if (!player.hasPermission("wepons.use")) {
-            player.sendMessage("You don't have permission.");
-            return true;
-        }
+        if (!plugin.access().check(player, "menu")) return true;
         WeponsGui.open(plugin, player, WeponsGui.Type.WEAPONS);
         return true;
     }
@@ -74,7 +67,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (!cmd.getName().equalsIgnoreCase("wepons")) return out;
         if (args.length == 1) {
-            if ("enchants".startsWith(args[0].toLowerCase(Locale.ROOT))) out.add("enchants");
+            if (sender.hasPermission("wepons.admin") && "enchants".startsWith(args[0].toLowerCase(Locale.ROOT))) out.add("enchants");
             if ("pack".startsWith(args[0].toLowerCase(Locale.ROOT))) out.add("pack");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("pack")) {
             out.addAll(PackSync.onOff());

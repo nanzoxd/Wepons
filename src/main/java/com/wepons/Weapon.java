@@ -23,7 +23,8 @@ public final class Weapon {
         HIT("On Hit", ""),
         BLOCK("On Block", ""),
         ONE("Ability 1", "F"),
-        TWO("Ability 2", "Shift + F");
+        TWO("Ability 2", "Shift + F"),
+        THREE("Ability 3", "Sneak + Right-click");
 
         public final String label;
         public final String key;
@@ -34,7 +35,7 @@ public final class Weapon {
         }
 
         public boolean isPower() {
-            return this == ONE || this == TWO;
+            return this == ONE || this == TWO || this == THREE;
         }
     }
 
@@ -71,6 +72,7 @@ public final class Weapon {
     public String category = "relique"; // menu tab: "relique" (Relique Weapons) or "crazy" (Crazy Mythicals). The "kings" tab is filled by the KingsSMP plugin
     public double atkDamage = Double.NaN;   // custom attack damage modifier (NaN = vanilla default)
     public double atkSpeed = Double.NaN;    // custom attack speed modifier
+    public boolean rightClick;              // Kings weapons: right-click also fires Ability 1 (sneak + right-click fires Ability 3)
     public double reach;                    // extra block/entity reach (The Judge: +0.5 = 3.5 blocks)
 
     public Weapon(String id, Material material, String name, String hex, int cmd) {
@@ -86,6 +88,24 @@ public final class Weapon {
     /** Crazy Mythicals weapon: own menu tab. Its abilities are registered like any other weapon's. */
     public Weapon crazy() {
         this.category = "crazy";
+        return this;
+    }
+
+    /** Kings SMP weapon: own menu tab, right-click fires Ability 1 (Sneak + right-click fires Ability 3). */
+    public Weapon kings() {
+        this.category = "kings";
+        return this;
+    }
+
+    /** Right-click also fires Ability 1 (Sneak + right-click fires Ability 3). */
+    public Weapon rightClick() {
+        this.rightClick = true;
+        return this;
+    }
+
+    /** Ability 3 (Sneak + right-click). */
+    public Weapon three(String key, String name, int cooldown, String desc) {
+        abilities.add(new Ability(key, name, Trigger.THREE, cooldown, desc));
         return this;
     }
 
