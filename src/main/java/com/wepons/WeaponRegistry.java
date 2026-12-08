@@ -36,8 +36,6 @@ public final class WeaponRegistry {
     private final NamespacedKey levelKey;
     private final NamespacedKey progKey;
     private final Map<String, Weapon> weapons = new LinkedHashMap<>();
-    /** Every material a weapon is made of: lets hot loops skip ordinary items without touching their meta. */
-    private final java.util.Set<Material> weaponMaterials = java.util.EnumSet.noneOf(Material.class);
 
     public WeaponRegistry(Wepons plugin) {
         this.plugin = plugin;
@@ -503,7 +501,6 @@ public final class WeaponRegistry {
     private Weapon add(String id, Material m, String name, String hex, int cmd) {
         Weapon w = new Weapon(id, m, name, hex, cmd);
         weapons.put(id, w);
-        weaponMaterials.add(m);
         return w;
     }
 
@@ -532,7 +529,7 @@ public final class WeaponRegistry {
 
     /** The weapon this item is, or null. Only the hidden tag counts, never the name. */
     public Weapon of(ItemStack item) {
-        if (item == null || !weaponMaterials.contains(item.getType()) || !item.hasItemMeta()) return null;
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return null;
         String id = item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
         return get(id);
     }

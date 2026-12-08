@@ -100,3 +100,5 @@ settings:
   kings-hammertoss-damage: "Hammer Toss damage"
   tuning-flame-blast-damage: "Flame Blade blast damage"
   tuning-slash-damage: "Slash damage"
+  visuals-ability-density: "Ability animation density"
+  visuals-apex-animations: "Apex ability animations"

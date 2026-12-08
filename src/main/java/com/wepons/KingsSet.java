@@ -195,7 +195,7 @@ public final class KingsSet implements Listener {
         LivingEntity best = null;
         double bestDot = 0.93;
         for (LivingEntity le : enemies(p, eye, range)) {
-            Vector to = le.getBoundingBox().getCenter().toVector().subtract(eye.toVector());
+            Vector to = le.getBoundingBox().getCenter().subtract(eye.toVector());
             double len = to.length();
             if (len < 0.5) continue;
             double dot = to.multiply(1.0 / len).dot(dir);
@@ -359,7 +359,7 @@ public final class KingsSet implements Listener {
                 return;
             }
             if (homing != null && homing.isValid() && !homing.isDead()) {
-                Vector want = homing.getBoundingBox().getCenter().toVector().subtract(pos.toVector());
+                Vector want = homing.getBoundingBox().getCenter().subtract(pos.toVector());
                 if (want.lengthSquared() > 1.0E-6) {
                     Vector mix = vel.clone().multiply(0.65).add(want.normalize().multiply(speed * 0.35));
                     if (mix.lengthSquared() > 1.0E-6) vel.copy(mix.normalize().multiply(speed));
@@ -765,7 +765,7 @@ public final class KingsSet implements Listener {
         w.playSound(eye, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.4f, 1.0f);
         Vector origin = eye.toVector();
         for (LivingEntity le : enemies(p, eye.clone().add(dir.clone().multiply(range / 2.0)), range / 2.0 + 2.0)) {
-            Vector to = le.getBoundingBox().getCenter().toVector().subtract(origin);
+            Vector to = le.getBoundingBox().getCenter().subtract(origin);
             double t = to.dot(dir);
             if (t < 0 || t > range) continue;
             double off = to.clone().subtract(dir.clone().multiply(t)).length();

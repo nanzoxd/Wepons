@@ -26,9 +26,9 @@ public final class ConfigDialog {
 
     static {
         page("general",
-                List.of(new Slider("visuals.sweep-density", 0, 1, 0.05, 0.7)),
+                List.of(new Slider("visuals.sweep-density", 0, 1, 0.05, 0.7), new Slider("visuals.ability-density", 0.2, 2, 0.1, 1.0)),
                 List.of(new Switch("glow-when-held", true), new Switch("ban-hammer-enabled", true),
-                        new Switch("visuals.model-animations", true), new Switch("visuals.crit-signature", true),
+                        new Switch("visuals.model-animations", true), new Switch("visuals.apex-animations", true), new Switch("visuals.crit-signature", true),
                         new Switch("ancient-blade.progression", true), new Switch("kings-smp.restyle-lore", false)),
                 List.of(new Cycle("tooltip-styles.mode", List.of("always", "pack", "off"), "always")));
         page("overhead",

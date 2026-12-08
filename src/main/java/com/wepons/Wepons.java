@@ -1,12 +1,5 @@
 package com.wepons;
 
-import com.wepons.dialog.Access;
-import com.wepons.dialog.ColorDialog;
-import com.wepons.dialog.ConfigCommand;
-import com.wepons.dialog.ConfigDialog;
-import com.wepons.dialog.Messages;
-import com.wepons.dialog.PermissionsDialog;
-import com.wepons.dialog.Ui;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -26,12 +19,13 @@ public final class Wepons extends JavaPlugin {
     private Crazy crazy;
     private KingsSet kingsSet;
     private Overhead overhead;
-    private Ui ui;
-    private Messages messages;
-    private Access access;
-    private ConfigDialog configDialog;
-    private PermissionsDialog permissionsDialog;
-    private ColorDialog colorDialog;
+    private ApexFx apexFx;
+    private com.wepons.dialog.Ui ui;
+    private com.wepons.dialog.Messages messages;
+    private com.wepons.dialog.Access access;
+    private com.wepons.dialog.ConfigDialog configDialog;
+    private com.wepons.dialog.PermissionsDialog permissionsDialog;
+    private com.wepons.dialog.ColorDialog colorDialog;
     private CooldownBar cooldownBar;
 
     @Override
@@ -48,12 +42,13 @@ public final class Wepons extends JavaPlugin {
         crazy = new Crazy(this);
         kingsSet = new KingsSet(this);
         overhead = new Overhead(this);
-        ui = new Ui(this);
-        messages = new Messages(this);
-        access = new Access(this);
-        configDialog = new ConfigDialog(this);
-        permissionsDialog = new PermissionsDialog(this);
-        colorDialog = new ColorDialog(this);
+        apexFx = new ApexFx(this);
+        ui = new com.wepons.dialog.Ui(this);
+        messages = new com.wepons.dialog.Messages(this);
+        access = new com.wepons.dialog.Access(this);
+        configDialog = new com.wepons.dialog.ConfigDialog(this);
+        permissionsDialog = new com.wepons.dialog.PermissionsDialog(this);
+        colorDialog = new com.wepons.dialog.ColorDialog(this);
         fx = new VisualFX(this);
         upgrades = new Upgrades(this);
         enchantDialogs = new EnchantDialogs(this);
@@ -90,15 +85,12 @@ public final class Wepons extends JavaPlugin {
             }
         }
 
-        PluginCommand cfgCmd = getCommand("weponsconfig");
+        org.bukkit.command.PluginCommand cfgCmd = getCommand("weponsconfig");
         if (cfgCmd != null) {
-            ConfigCommand cc = new ConfigCommand(this);
+            com.wepons.dialog.ConfigCommand cc = new com.wepons.dialog.ConfigCommand(this);
             cfgCmd.setExecutor(cc);
             cfgCmd.setTabCompleter(cc);
         }
-
-        // holders.yml is written in the background, at most every 30s and only when something changed
-        getServer().getScheduler().runTaskTimer(this, holders::flushIfDirty, 600L, 600L);
 
         getLogger().info("Loaded " + registry.all().size() + " weapons.");
     }
@@ -129,18 +121,22 @@ public final class Wepons extends JavaPlugin {
         return Math.max(0.0, amount * m);
     }
 
-    public Ui ui() { return ui; }
-    public Messages messages() { return messages; }
-    public Access access() { return access; }
-    public ConfigDialog configDialog() { return configDialog; }
-    public PermissionsDialog permissionsDialog() { return permissionsDialog; }
-    public ColorDialog colorDialog() { return colorDialog; }
+    public com.wepons.dialog.Ui ui() { return ui; }
+    public com.wepons.dialog.Messages messages() { return messages; }
+    public com.wepons.dialog.Access access() { return access; }
+    public com.wepons.dialog.ConfigDialog configDialog() { return configDialog; }
+    public com.wepons.dialog.PermissionsDialog permissionsDialog() { return permissionsDialog; }
+    public com.wepons.dialog.ColorDialog colorDialog() { return colorDialog; }
 
     /** /weponsconfig reload: config.yml, messages.yml and permissions.yml again. */
     public void reloadAll() {
         reloadConfig();
         messages.reload();
         access.reload();
+    }
+
+    public ApexFx apexFx() {
+        return apexFx;
     }
 
     public KingsSet kingsSet() {

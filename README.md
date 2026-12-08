@@ -134,3 +134,7 @@ Needs `wepons.admin`. Native dialog (vanilla `/dialog`, Minecraft 1.21.6+), no i
 No dialog support: the settings are listed in chat instead.
 
 Everything that changes settings is admin only and cannot be loosened: `/weponsconfig` and every click inside its dialogs, and the enchantment editor (`/wepons enchants`). `permissions.yml` only ranks `/wepons`, `/holder` and `/wepons pack`.
+
+## Apex-style ability animations (Relique weapons)
+After a Relique ability fires, `ApexFx` adds weapon-coloured dust fading to a lighter shade: burst, rising ring, double helix, orbiting weapon models; Ability 2 (Shift + F) gets the big version with a spark pillar. Beam when the ability moved the player.
+Config: `visuals.apex-animations` (on/off), `visuals.ability-density` (0.2 - 2.0). Both are in `/weponsconfig` > General.

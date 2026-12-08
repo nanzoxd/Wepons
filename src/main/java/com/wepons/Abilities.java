@@ -100,8 +100,6 @@ public final class Abilities implements Listener {
         ravagerOwner.clear();
     }
 
-    private static final Eff GLOW = new Eff(PotionEffectType.GLOWING, 0);
-
     private void passiveTick() {
         boolean glow = plugin.getConfig().getBoolean("glow-when-held", true);
 
@@ -111,7 +109,7 @@ public final class Abilities implements Listener {
                 if (!ultActive(p, held.id)) {
                     for (Eff eff : held.held) applyPassive(p, eff);
                 }
-                if (glow) applyPassive(p, GLOW);
+                if (glow) applyPassive(p, new Eff(PotionEffectType.GLOWING, 0));
             }
 
             Weapon worn = wornWeapon(p);
@@ -149,31 +147,24 @@ public final class Abilities implements Listener {
     }
 
     private void frozenTick() {
-        if (frozenUntil.isEmpty()) return;
         long now = System.currentTimeMillis();
-        List<Player> shatter = null;
-        for (java.util.Iterator<Map.Entry<UUID, Long>> it = frozenUntil.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<UUID, Long> en = it.next();
-            Player p = Bukkit.getPlayer(en.getKey());
+        for (UUID id : new ArrayList<>(frozenUntil.keySet())) {
+            Player p = Bukkit.getPlayer(id);
             if (p == null) {
-                it.remove();
-            } else if (en.getValue() > now) {
+                frozenUntil.remove(id);
+                continue;
+            }
+            if (frozenUntil.get(id) > now) {
                 p.setFreezeTicks(160);
                 p.getWorld().spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1, 0), 3, 0.3, 0.5, 0.3, 0);
             } else {
-                it.remove();
-                if (shatter == null) shatter = new ArrayList<>();
-                shatter.add(p);
+                frozenUntil.remove(id);
+                p.setFreezeTicks(0);
+                p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
+                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 0.6f, 1.4f);
+                p.getWorld().spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1, 0), 25, 0.4, 0.6, 0.4, 0.05);
+                p.damage(2);
             }
-        }
-        if (shatter == null) return;
-        // damage after the loop: it can fire events that touch frozenUntil
-        for (Player p : shatter) {
-            p.setFreezeTicks(0);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 0.6f, 1.4f);
-            p.getWorld().spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1, 0), 25, 0.4, 0.6, 0.4, 0.05);
-            p.damage(2);
         }
     }
 
@@ -296,6 +287,7 @@ public final class Abilities implements Listener {
 
         startCooldown(p, w, a);
         plugin.fx().ability(p, w, a, before, aimed);      // visuals + sounds only, after the ability ran
+        if (w.category.equals("relique")) plugin.apexFx().play(p, w, a, before);   // ApexSMP-style animation on top
         plugin.upgrades().onAbility(p, w);         // Level II task progress
         if (!a.key().equals("minetoggle")) {
             p.sendActionBar(Component.text(a.name() + " ", w.color).append(Component.text("activated", NamedTextColor.GRAY)));
@@ -1141,7 +1133,6 @@ public final class Abilities implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        plugin.holders().forget(e.getPlayer().getUniqueId());
         UUID id = e.getPlayer().getUniqueId();
         frozenUntil.remove(id);
         novaUntil.remove(id);

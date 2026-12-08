@@ -46,12 +46,12 @@ public final class Overhead implements Listener {
                 if (d.getScoreboardTags().contains(TAG)) d.remove();   // leftovers of a crash
             }
         }
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::run, 20L, 2L);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::run, 20L, 1L);
     }
 
     public void shutdown() {
         if (task != null) task.cancel();
-        removeAll();
+        for (UUID id : new ArrayList<>(shown.keySet())) remove(id);
     }
 
     private void remove(UUID id) {
@@ -77,43 +77,24 @@ public final class Overhead implements Listener {
         return s;
     }
 
-    // settings are re-read once a second instead of 8 config lookups every tick
-    private boolean enabled;
-    private String mode = "hand";
-    private double height = 0.85;
-    private float scale = 0.9f;
-    private boolean bob = true;
-    private boolean hideSneak;
-    private boolean hideSelf = true;
-    private float view = 0.8f;
-
-    private void refreshSettings() {
-        var cfg = plugin.getConfig();
-        enabled = cfg.getBoolean("overhead.enabled", false);
-        mode = cfg.getString("overhead.mode", "hand").toLowerCase(java.util.Locale.ROOT);
-        height = cfg.getDouble("overhead.height", 0.85);
-        scale = (float) cfg.getDouble("overhead.scale", 0.9);
-        bob = cfg.getBoolean("overhead.bob", true);
-        hideSneak = cfg.getBoolean("overhead.hide-when-sneaking", false);
-        hideSelf = cfg.getBoolean("overhead.hide-from-self", true);
-        view = (float) cfg.getDouble("overhead.view-range", 0.8);
-    }
-
     private void run() {
-        if (tick++ % 10 == 0) refreshSettings();
-        if (!enabled || mode.equals("off")) {
-            if (!shown.isEmpty()) removeAll();
+        tick++;
+        if (!plugin.getConfig().getBoolean("overhead.enabled", false)) {
+            for (UUID id : new ArrayList<>(shown.keySet())) remove(id);
             return;
         }
+        String mode = plugin.getConfig().getString("overhead.mode", "hand").toLowerCase(java.util.Locale.ROOT);
+        double height = plugin.getConfig().getDouble("overhead.height", 0.85);
+        float scale = (float) plugin.getConfig().getDouble("overhead.scale", 0.9);
+        boolean bob = plugin.getConfig().getBoolean("overhead.bob", true);
+        boolean hideSneak = plugin.getConfig().getBoolean("overhead.hide-when-sneaking", false);
+        boolean hideSelf = plugin.getConfig().getBoolean("overhead.hide-from-self", true);
+        float view = (float) plugin.getConfig().getDouble("overhead.view-range", 0.8);
 
-        // drop displays of players who left
-        shown.keySet().removeIf(id -> {
-            if (Bukkit.getPlayer(id) != null) return false;
-            ItemDisplay d = shown.get(id);
-            shownId.remove(id);
-            if (d != null) d.remove();
-            return true;
-        });
+        for (UUID id : new ArrayList<>(shown.keySet())) {
+            if (Bukkit.getPlayer(id) == null) remove(id);
+        }
+        if (mode.equals("off")) return;
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID id = p.getUniqueId();
@@ -134,16 +115,12 @@ public final class Overhead implements Listener {
                 d.setItemStack(modelStack(p, w));
                 shownId.put(id, w.id);
             }
+            d.setViewRange(view);
             double h = p.getHeight() + height - (p.isSneaking() ? 0.3 : 0.0);
-            if (bob) h += Math.sin((tick + (id.hashCode() & 63)) / 5.0) * 0.06;
-            d.teleport(p.getLocation().add(0, h, 0));
+            if (bob) h += Math.sin((tick + (id.hashCode() & 63)) / 10.0) * 0.06;
+            Location at = p.getLocation().add(0, h, 0);
+            d.teleport(at);
         }
-    }
-
-    private void removeAll() {
-        for (ItemDisplay d : shown.values()) if (d != null) d.remove();
-        shown.clear();
-        shownId.clear();
     }
 
     private ItemDisplay spawn(Player p, ItemStack stack, float scale, boolean hideSelf) {

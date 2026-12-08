@@ -16,6 +16,8 @@ visuals:
   sweep-density: 0.7
   model-animations: true
   crit-signature: true   # a critical hit plays the weapon's set piece (max once per 5s)
+  apex-animations: true  # extra ApexSMP-style ability animation on the Relique weapons (ring, helix, pillar, orbiting model)
+  ability-density: 1.0   # particle amount of those animations (0.2 = light, 2.0 = heavy)
   # Sweep arcs only show when a hit lands (not on a miss). The small cube burst on hit is only for these weapons
   # (weapon ids); an empty list turns it off for everyone.
   hit-cubes-weapons: [strength, impact]
