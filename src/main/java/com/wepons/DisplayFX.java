@@ -206,6 +206,7 @@ public final class DisplayFX {
 
     /** Ghost copies of the weapon orbit the player for a moment. Hidden from the owner. */
     public void orbitBlades(Player p, ItemStack weapon, int count, int ticks) {
+        if (!plugin.getConfig().getBoolean("visuals.player-orbit-effects", false)) return;   // no spinning models/cubes around the player
         final ItemDisplay[] blades = new ItemDisplay[count];
         for (int i = 0; i < count; i++) {
             blades[i] = item(p.getLocation().add(0, 1.1, 0), single(weapon), new Transformation(
@@ -348,6 +349,7 @@ public final class DisplayFX {
 
     /** Cubes of the given blocks circle the player for a moment (visible to everyone, even the owner). */
     public void orbitCubes(Player p, Material[] mats, int count, double radius, int ticks) {
+        if (!plugin.getConfig().getBoolean("visuals.player-orbit-effects", false)) return;   // no spinning models/cubes around the player
         final BlockDisplay[] cubes = new BlockDisplay[count];
         for (int i = 0; i < count; i++) {
             cubes[i] = block(p.getLocation().add(0, 1, 0), mats[i % mats.length], scaled(0.35f));
@@ -653,6 +655,7 @@ public final class DisplayFX {
 
     /** Glass shield plates stand in a ring around the player and slowly turn (Guardian Blade). */
     public void plates(Player p, Material glass, int count, double radius, int ticks) {
+        if (!plugin.getConfig().getBoolean("visuals.player-orbit-effects", false)) return;   // no spinning models/cubes around the player
         final BlockDisplay[] pl = new BlockDisplay[count];
         for (int i = 0; i < count; i++) {
             pl[i] = block(p.getLocation().add(0, 0.1, 0), glass, panelT(0.05f));
@@ -687,6 +690,7 @@ public final class DisplayFX {
 
     /** Two strands of cubes spiral up around the player (Mender's Blade). */
     public void helix(Player p, Material[] mats, int ticks) {
+        if (!plugin.getConfig().getBoolean("visuals.player-orbit-effects", false)) return;   // no spinning models/cubes around the player
         final int per = 8;
         final BlockDisplay[] c = new BlockDisplay[per * 2];
         for (int i = 0; i < c.length; i++) {

@@ -700,7 +700,12 @@ public final class VisualFX implements Listener {
         fwd.normalize();
         Location ahead = onHit ? at.clone() : at.clone().add(fwd.clone().multiply(5));
         Material[] ch = k.chunks();
+        boolean clean = plugin.getConfig().getBoolean("visuals.clean-effects", true);
         for (ModelKits.Sig sig : k.sigs()) {
+            // clean mode: skip the random / spinning set pieces (random bolts, embers, item rain, orbiting cubes, helix, plates)
+            if (clean && (sig == ModelKits.Sig.BOLTS || sig == ModelKits.Sig.EMBERS || sig == ModelKits.Sig.ITEM_RAIN
+                    || sig == ModelKits.Sig.ORBIT || sig == ModelKits.Sig.HELIX || sig == ModelKits.Sig.PLATES
+                    || sig == ModelKits.Sig.TORNADO)) continue;
             switch (sig) {
                 case CUBES -> {
                     d.tumbleCubes(at, k.glass(), 3, 1.5f, 24);

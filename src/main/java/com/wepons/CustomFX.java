@@ -478,6 +478,7 @@ public final class CustomFX implements Listener {
 
     /** Cubes circle an entity (bobbing, tumbling). Ends with the entity or after 'ticks'. */
     public void orbit(Entity follow, Material[] mats, int count, double radius, float size, int ticks, double degPerTick, double yOff) {
+        if (!plugin.getConfig().getBoolean("visuals.player-orbit-effects", false)) return;   // no spinning models/cubes around the player
         final List<BlockDisplay> parts = new ArrayList<>();
         final Location c = follow.getLocation().add(0, yOff, 0);
         for (int i = 0; i < count; i++) {

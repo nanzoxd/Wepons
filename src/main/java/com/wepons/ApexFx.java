@@ -55,27 +55,30 @@ public final class ApexFx {
         World world = p.getWorld();
         Location at = p.getLocation();
 
-        burst(at.clone().add(0, 1, 0), c1, c2, big ? 1.8 : 1.0);
-        ring(at, big ? 5.0 : 3.0, c1, c2, big ? 20 : 14);
-        helix(p, c1, c2, big ? 34 : 22);
+        // clean mode (default): one soft burst + one expanding ring + a sound. No helix, pillar, beam or orbiting models.
+        boolean clean = plugin.getConfig().getBoolean("visuals.clean-effects", true);
+        burst(at.clone().add(0, 1, 0), c1, c2, big ? 1.2 : 0.8);
+        ring(at, big ? 4.0 : 2.5, c1, c2, big ? 16 : 12);
+        if (!clean) {
+            helix(p, c1, c2, big ? 34 : 22);
+            if (big) pillar(at, c1, c2, 26);
+            if (from != null && from.getWorld() == world && from.distanceSquared(at) > 4.0) {
+                beam(from.clone().add(0, 1, 0), at.clone().add(0, 1, 0), c1, c2);
+            }
+        }
         if (big) {
-            pillar(at, c1, c2, 26);
-            orbit(p, w, 44, 3);
-            world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
-            world.playSound(at, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 0.7f, 1.2f);
+            orbit(p, w, 44, 3);   // only when visuals.player-orbit-effects is on
+            world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 0.6f);
         } else {
             orbit(p, w, 22, 2);
-            world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.7f, 1.2f);
-        }
-        if (from != null && from.getWorld() == world && from.distanceSquared(at) > 4.0) {
-            beam(from.clone().add(0, 1, 0), at.clone().add(0, 1, 0), c1, c2);
+            world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.6f, 1.2f);
         }
     }
 
     private void burst(Location c, Color a, Color b, double mult) {
         World w = c.getWorld();
         w.spawnParticle(Particle.DUST_COLOR_TRANSITION, c, n(32, mult), 0.6, 0.7, 0.6, 0, fade(a, b, 1.4f));
-        w.spawnParticle(Particle.END_ROD, c, n(10, mult), 0.4, 0.5, 0.4, 0.12);
+        w.spawnParticle(Particle.END_ROD, c, n(5, mult), 0.3, 0.4, 0.3, 0.05);
     }
 
     private void ring(Location center, double radius, Color a, Color b, int ticks) {
@@ -95,7 +98,6 @@ public final class ApexFx {
                     double ang = Math.PI * 2 * i / points + t * 0.2;
                     Location pt = c.clone().add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
                     c.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, pt, 1, 0, 0, 0, 0, fade(a, b, 1.2f));
-                    if (i % 6 == 0) c.getWorld().spawnParticle(Particle.ENCHANT, pt.clone().add(0, 0.4, 0), 1, 0.1, 0.2, 0.1, 0.3);
                 }
                 t++;
             }
@@ -167,6 +169,7 @@ public final class ApexFx {
     /** The weapon's own model orbits the player for a moment (ApexSMP rotates item displays the same way). */
     private void orbit(Player p, Weapon w, int ticks, int count) {
         if (!plugin.getConfig().getBoolean("visuals.model-animations", true)) return;
+        if (!plugin.getConfig().getBoolean("visuals.player-orbit-effects", false)) return;
         ItemStack model = plugin.registry().create(w.id);
         if (model == null) return;
         final List<ItemDisplay> parts = new ArrayList<>();

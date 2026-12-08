@@ -8,9 +8,9 @@ softdepend: [KingsSMP]
 
 commands:
   wepons:
-    description: Open the weapons menu, or /wepons enchants for the enchantment dialog
-    usage: /wepons [enchants]
-    aliases: [weapons]
+    description: Open the weapons menu, /wepons enchants, or /wepon set kills <amount>
+    usage: /wepons [enchants | set kills <amount> [player]]
+    aliases: [weapons, wepon, weapon]
   holder:
     description: See who holds each weapon
     usage: /holder

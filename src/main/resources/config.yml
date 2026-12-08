@@ -13,6 +13,8 @@ ban-hammer-enabled: true
 # Visual effects. sweep-density: 1.0 = default, lower = fewer sweep particles (0.5 = half).
 # model-animations: ghost weapon swings, ice spikes, bone fangs, debris and orbiting blades (display entities).
 visuals:
+  clean-effects: true          # true = clean ability effects (one burst + ring, no random bolts/embers/item rain/helix/pillar)
+  player-orbit-effects: false  # true = bring back swords / cubes / plates spinning around the player on ability use
   sweep-density: 0.7
   model-animations: true
   crit-signature: true   # a critical hit plays the weapon's set piece (max once per 5s)
@@ -26,6 +28,39 @@ visuals:
 # (or the weapon's own level if higher). Example: limits: { sharpness: 10 }
 enchant-editor:
   limits: {}
+
+# ---------------------------------------------------------------------------
+# Cooldown display. mode:
+#   DURABILITY = the cooldown shows as the weapon's durability bar in the hotbar/inventory
+#   BOSS_BAR   = one boss bar at the top of the screen (default), fills up while the ability recharges
+#   BOTH       = durability bar and boss bar
+# ---------------------------------------------------------------------------
+cooldown-display:
+  mode: BOSS_BAR          # DURABILITY | BOSS_BAR | BOTH
+  boss-bar:
+    style: SOLID          # SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20
+    ability1-color: YELLOW   # boss bar colour while Ability 1 (F) recharges
+    ability2-color: PURPLE   # ... while Ability 2 (Shift + F) recharges
+    ready-color: GREEN
+    not-ready-color: RED
+    ready-display-ticks: 24      # how long the READY title stays
+    not-ready-display-ticks: 14  # how long the NOT READY title stays after pressing a recharging ability
+    # placeholders: {ability} {remaining} {key} {other} {color}. {color} = the weapon's colour. Lowercase letters become
+    # small caps automatically; titles are not bold (add &l if you want bold). & colour codes and &#RRGGBB work.
+    title: '{color}⚔ {ability} &8• {color}{remaining}s &8• &7{key}{other}'
+    secondary-format: ' &8┃ {color}a{number} {remaining}s'
+    ready-title: '{color}✓ {ability} ready &8• {color}{key}'
+    not-ready-title: '{color}✖ {ability} &8• {color}{remaining}s left'
+
+# "<ability> is ready" alert when a cooldown ends (only if the player still carries the weapon).
+ready-notify:
+  enabled: true
+  chat: true
+  actionbar: true
+  sound: true
+  sound-name: "block.note_block.chime"   # any sound key, e.g. entity.experience_orb.pickup, block.note_block.pling
+  volume: 1.0
+  pitch: 1.6
 
 # Impact Sword: damage-reduction is the passive (0.2 = 20% less damage taken while held).
 # The Impact Bubble ability lasts "duration" seconds and pushes players who touch it away.

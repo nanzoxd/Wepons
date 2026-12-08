@@ -29,6 +29,8 @@ Altar SMP S2: Ancient Blade (kill progression), Dragonrend, Tidebreaker, Wither 
 Plus the original swords, axes, bow, maces, pickaxes, shield, Lumberjack Axe and Monarch Crown (netherite).
 
 ## Enchantment editor
+`/wepon set kills <amount> [player]` (alias of `/wepons`, admin) sets the kill counter of the weapon in the main hand (or of another player's), unlocking kill-gated abilities and Level II as if the kills were real.
+
 `/wepons enchants` (permission `wepons.enchants`, default op) opens a dialog with one button per enchantment the weapon in your
 hand can carry. Click one to open a slider (0 removes it, up to the limit) and press Apply. Limits are in `config.yml` under
 `enchant-editor.limits` (default: vanilla max). Needs Minecraft 1.21.6+.
@@ -102,7 +104,9 @@ text) from the original lines in `CrazyLore.java`. Kings SMP items can get the s
 
 ## Overhaul notes (latest)
 - **Lore**: every weapon's lore is rebuilt from one layout (type line, stats, ability entries with cooldowns, passives), plain text so it renders the same everywhere.
-- **Cooldown bar**: every weapon shows its ability cooldown on the durability bar (hidden when ready). Sneaking shows the Shift+F ability's cooldown. Real durability loss is blocked.
+- **Cooldown display** (`cooldown-display.mode` in config.yml): `DURABILITY` = the weapon's durability bar ( hidden when ready, sneaking shows the Shift+F ability), `BOSS_BAR` = one TuffYT-style boss bar (yellow for F, purple for Shift+F, green READY flash, red NOT READY flash; titles, colours and style under `cooldown-display.boss-bar`), `BOTH` = both. Real durability loss is blocked.
+- **Ready alert** (`ready-notify:` in config.yml): when a cooldown ends you get a chat message, an action bar message and a sound (sound key, volume and pitch are configurable).
+- **Clean effects**: `visuals.clean-effects: true` (default) keeps ability effects to a soft burst + ring plus each weapon's set piece (cobweb, etc.); no random bolts / embers / item rain. `visuals.player-orbit-effects: false` (default) removes swords, cubes and plates spinning around the player; set it to true to bring them back.
 - **Crazy Mythicals**: all nine weapons have working F / Shift+F abilities and passives (`Crazy.java`); numbers live under `crazy:` in `config.yml`.
 - **Display-entity effects** (`CustomFX.java`): Spider Sword cobweb display (synced to the real web, removed when it breaks), Dragonrend animated clock circle, Impact Sword glass box (player is invulnerable inside but can still attack; box and protection end together).
 - All spawned displays are tracked and removed on expiry, death, quit and plugin disable.

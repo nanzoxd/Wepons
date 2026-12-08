@@ -64,6 +64,7 @@ public final class Abilities implements Listener {
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
     private final Map<UUID, Map<String, Long>> cooldownTotal = new HashMap<>();   // full length in ms, for the durability bar
     private final Map<UUID, Long> lastFire = new HashMap<>();
+    private final Map<UUID, Map<String, ReadyNote>> pendingReady = new HashMap<>();
     private final Map<UUID, Long> frozenUntil = new HashMap<>();
     private final Map<UUID, Long> rootedUntil = new HashMap<>();
     private final Map<UUID, Long> novaUntil = new HashMap<>();
@@ -198,11 +199,66 @@ public final class Abilities implements Listener {
                 .put(key, System.currentTimeMillis() + secs * 1000L);
         cooldownTotal.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(key, secs * 1000L);
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!p.isOnline() || remaining(p, key) > 0) return;
-            p.sendActionBar(Component.text(a.name() + " ", w.color).append(Component.text("ready", NamedTextColor.GRAY)));
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.6f, 1.6f);
-        }, secs * 20L);
+        // the "ready" alert is sent by tickReady() (polled every 2 ticks), so it can not be missed by a tick that fires early
+        pendingReady.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(key, new ReadyNote(w, a));
+    }
+
+    private record ReadyNote(Weapon weapon, Ability ability) {}
+
+    /** What the cooldown display needs for one ability. */
+    public record CdInfo(Ability ability, long leftMs, long totalMs) {
+        public double fraction() { return totalMs <= 0 ? 0 : Math.min(1.0, leftMs / (double) totalMs); }
+    }
+
+    /** Sends "ready" (chat + action bar + sound) for every ability whose cooldown just ended. Called from CooldownBar. */
+    public void tickReady() {
+        if (pendingReady.isEmpty()) return;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Map<String, ReadyNote> map = pendingReady.get(p.getUniqueId());
+            if (map == null || map.isEmpty()) continue;
+            java.util.Iterator<Map.Entry<String, ReadyNote>> it = map.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, ReadyNote> en = it.next();
+                if (remaining(p, en.getKey()) > 0) continue;
+                it.remove();
+                notifyReady(p, en.getValue().weapon(), en.getValue().ability());
+            }
+        }
+    }
+
+    private void notifyReady(Player p, Weapon w, Ability a) {
+        var cfg = plugin.getConfig();
+        boolean carrying = false;
+        for (ItemStack it : p.getInventory().getContents()) {
+            if (it != null && !it.getType().isAir() && reg.of(it) == w) { carrying = true; break; }
+        }
+        if (!carrying) return;
+        plugin.cooldownBar().showReady(p, w, a);   // green "READY" boss bar (boss bar mode only)
+        if (!cfg.getBoolean("ready-notify.enabled", true)) return;
+        Component msg = Component.text("\u2714 ", NamedTextColor.GREEN)
+                .append(Component.text(a.name(), w.color))
+                .append(Component.text(" (" + w.name + ") is ready", NamedTextColor.GRAY));
+        if (cfg.getBoolean("ready-notify.chat", true)) p.sendMessage(msg);
+        if (cfg.getBoolean("ready-notify.actionbar", true)) p.sendActionBar(msg);
+        if (cfg.getBoolean("ready-notify.sound", true)) {
+            p.playSound(p.getLocation(), cfg.getString("ready-notify.sound-name", "block.note_block.chime"),
+                    (float) cfg.getDouble("ready-notify.volume", 1.0), (float) cfg.getDouble("ready-notify.pitch", 1.6));
+        }
+    }
+
+    /** Cooldown state of the weapon's Ability 1 (F) / Ability 2 (Shift + F), or null when it has none. */
+    public CdInfo cooldownInfo(Player p, Weapon w, Trigger trigger) {
+        Ability shown = null;
+        for (Ability a : w.abilities) {
+            if (a.trigger() == trigger) { shown = a; break; }
+        }
+        if (shown == null) return null;
+        String key = key(w, shown);
+        long left = remaining(p, key);
+        Map<String, Long> totals = cooldownTotal.get(p.getUniqueId());
+        Long total = totals == null ? null : totals.get(key);
+        if (total == null || total <= 0) total = shown.cooldown() * 1000L;
+        return new CdInfo(shown, left, total);
     }
 
     // ---- cooldown API used by CooldownBar and Crazy ----
@@ -249,6 +305,10 @@ public final class Abilities implements Listener {
     }
 
     private void warnCooldown(Player p, Weapon w, Ability a, long ms) {
+        if (plugin.cooldownBar().usesBossBar()) {
+            plugin.cooldownBar().showNotReady(p, w, a);   // red "NOT READY" boss bar
+            return;
+        }
         p.sendActionBar(Component.text(a.name() + " ", w.color)
                 .append(Component.text(String.format("%.1fs", ms / 1000.0), NamedTextColor.GRAY)));
     }

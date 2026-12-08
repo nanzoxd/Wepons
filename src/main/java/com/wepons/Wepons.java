@@ -97,6 +97,7 @@ public final class Wepons extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (cooldownBar != null) cooldownBar.shutdown();
         if (abilities != null) abilities.shutdown();
         if (displays != null) displays.cleanup();
         if (crazy != null) crazy.shutdown();
@@ -133,6 +134,10 @@ public final class Wepons extends JavaPlugin {
         reloadConfig();
         messages.reload();
         access.reload();
+    }
+
+    public CooldownBar cooldownBar() {
+        return cooldownBar;
     }
 
     public ApexFx apexFx() {
